@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能投资顾问 (GPT-4 版)</title>
+    <style>
+        /* CSS: 页面美化 */
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .main-card {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid #e1e4e8;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+
+        button {
+            padding: 14px 28px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #a0a0a0; cursor: wait; }
+
+        /* 结果展示区 */
+        #result-area {
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            min-height: 120px;
+            border: 1px solid #eee;
+        }
+
+        .result-content {
+            line-height: 1.7;
+            color: #333;
+            white-space: pre-wrap; /* 保留 GPT 的换行和格式 */
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            gap: 10px;
+        }
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .tag {
+            background: #e3f2fd;
+            color: #0d47a1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: normal;
+            vertical-align: text-bottom;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-card">
+        <h1>📊 AI 智能股票分析 <span class="tag">GPT-4</span></h1>
+        <p class="subtitle">输入股票代码或公司名称，生成深度基本面分析报告</p>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="例如：贵州茅台, NVDA, 特斯拉未来趋势..." onkeyup="if(event.keyCode===13) fetchAnalysis()">
+            <button id="submitBtn" onclick="fetchAnalysis()">生成报告</button>
+        </div>
+
+        <div id="result-area">
+            <div id="content" class="result-content">
+                <span style="color: #999;">🤖 请在上方输入你想查询的股票，AI 分析师将为您服务。<br><br>注意：由于使用的是通用大模型，我无法提供今日的实时股价数字，但我擅长分析商业模式、市场前景和风险因素。</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 👇 你的配置信息 (已填好)
+        // ==========================================
+        const API_KEY = 'sk-v0LFCdIEUj8bcqfTnsABLn4BwZfH6shKwfllTLknM6Q6v1Cg';
+        const BASE_URL = 'https://globalai.vip'; 
+        const MODEL_NAME = 'gpt-4';
+        // ==========================================
+
+        async function fetchAnalysis() {
+            const input = document.getElementById('userInput').value.trim();
+            const contentDiv = document.getElementById('content');
+            const btn = document.getElementById('submitBtn');
+
+            if (!input) {
+                alert("请输入股票代码或名称！");
+                return;
+            }
+
+            // 1. 切换界面到“加载中”状态
+            btn.disabled = true;
+            btn.innerText = "分析中...";
+            contentDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>GPT-4 正在查阅资料并撰写报告，请稍候...</span>
+                </div>
+            `;
+
+            // 2. 准备发送给 AI 的数据
+            // 这里我们定义了 system prompt，让 AI 扮演金融专家
+            const payload = {
+                model: MODEL_NAME,
+                messages: [
+                    {
+                        role: "system",
+                        content: "你是一位资深的华尔街证券分析师。用户会输入一个股票名称。请输出一份简短但深度的分析报告。报告结构应包含：\n1. 【公司简介】：一句话介绍核心业务。\n2. 【核心优势】：它的护城河是什么？\n3. 【风险提示】：当前面临的最大挑战。\n4. 【总结】：一句话投资观点。\n请用专业的金融术语，但保持通俗易懂。如果不知道该股票，请诚实回答。"
+                    },
+                    {
+                        role: "user",
+                        content: `请分析：${input}`
+                    }
+                ],
+                temperature: 0.7
+            };
+
+            try {
+                // 3. 发起网络请求
+                // 大多数中转 API 遵循 OpenAI 标准：BaseURL + /v1/chat/completions
+                const response = await fetch(`${BASE_URL}/v1/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `HTTP 错误: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // 4. 获取 AI 的回复并显示
+                const aiReply = data.choices[0].message.content;
+                contentDiv.innerText = aiReply;
+
+            } catch (error) {
+                console.error("请求出错:", error);
+                contentDiv.innerHTML = `<span style="color: #dc3545;">❌ 分析失败: ${error.message}<br>请检查控制台(F12)获取更多信息。</span>`;
+            } finally {
+                // 5. 恢复按钮状态
+                btn.disabled = false;
+                btn.innerText = "生成报告";
+            }
+        }
+    </script>
+</body>
+</html>
